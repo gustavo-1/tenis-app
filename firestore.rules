@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function accessPath() { return /databases/$(db)/documents/config/access; }
+    function acc() { return get(accessPath()).data; }
+    function isAdmin() { return signedIn() && exists(accessPath()) && email() in acc().admins; }
+    function isEditor() { return signedIn() && exists(accessPath()) && (email() in acc().editors || email() in acc().admins); }
+    function emailList(l) { return l is list && l.size() <= 100; }
+
+    // Quem pode editar. Só quem edita consegue ler a lista de e-mails.
+    match /config/access {
+      allow get: if isEditor();
+      allow create: if signedIn() && !exists(accessPath())
+        && request.resource.data.keys().hasOnly(['admins', 'editors'])
+        && request.resource.data.admins == [email()] && request.resource.data.editors == [];
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['admins', 'editors'])
+        && emailList(request.resource.data.admins) && emailList(request.resource.data.editors)
+        && email() in request.resource.data.admins;
+      allow delete: if false;
+    }
+    // Público: só diz se o app já tem administrador.
+    match /config/meta {
+      allow get: if true;
+      allow create: if signedIn() && !exists(/databases/$(db)/documents/config/meta)
+        && existsAfter(accessPath()) && getAfter(accessPath()).data.admins == [email()];
+      allow update, delete: if false;
+    }
+    match /players/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && request.resource.data.name is string && request.resource.data.name.size() <= 24;
+      allow delete: if isAdmin();
+    }
+    match /seasons/{year} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /tournaments/{id} {
+      allow read: if true;
+      allow create, update: if isEditor() && request.resource.data.seeds is list
+        && request.resource.data.seeds.size() >= 3 && request.resource.data.seeds.size() <= 8
+        && request.resource.data.year is int && request.resource.data.format in ['de6', 'rr'];
+      allow delete: if isAdmin();
+    }
+    match /matches/{id} {
+      allow read: if true;
+      allow create, update: if isEditor() && request.resource.data.kind in ['t', 'f']
+        && request.resource.data.year is int && request.resource.data.sets is list && request.resource.data.sets.size() <= 3;
+      allow delete: if isEditor();
+    }
+  }
+}

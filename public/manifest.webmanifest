@@ -1,0 +1,9 @@
+{
+  "name": "Tênis da turma",
+  "short_name": "Tênis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1f56b0",
+  "theme_color": "#1f56b0",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
