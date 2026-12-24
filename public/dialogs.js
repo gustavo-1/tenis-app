@@ -1,8 +1,8 @@
 // Janelas: ver e lançar placar, criar e editar campeonato, jogadores, pontuação e conta.
 import * as fb from './fb.js';
-import { FORMATS, matchId, judge, hasResult, validateResult, dependents } from './logic.js';
+import { FORMATS, matchId, judge, hasResult, validateResult, dependents, sameResult } from './logic.js';
 import { S, D, author, canEdit, isAdmin, nameOf, tourOf, activePlayers, seasonPts, winBonus, setYear, save, login, logout } from './store.js';
-import { esc, icon, ball, fmtDate, today, yearOf, many, update, openSheet, closeSheet } from './ui.js';
+import { esc, icon, ball, fmtDate, today, yearOf, many, update, toast, openSheet, closeSheet } from './ui.js';
 import { av, rec, formDots, setsName, sides, sideNames } from './views.js';
 
 /* ---------- peças ---------- */
@@ -15,9 +15,52 @@ const ERROR = '<p class="err" role="status" data-error></p>';
 const CLOSE = '<button type="button" class="btn" data-x>Fechar</button>', CANCEL = '<button type="button" class="btn" data-x>Cancelar</button>';
 const submitBtn = (label) => `<button type="submit" class="btn pri">${label}</button>`;
 const removeBtn = (confirm) => `<button type="button" class="btn danger" data-remove data-confirm="${confirm}">Apagar</button><span class="grow"></span>`;
-const onRemove = (box, run) => box.querySelector('[data-remove]')?.addEventListener('click', () => { run(); closeSheet(); });
+// Devolver false mantém a janela aberta.
+const onRemove = (box, run) => box.querySelector('[data-remove]')?.addEventListener('click', () => { if (run() !== false) closeSheet(); });
 const setsSelect = (id, bestOf) => field('Sets por jogo', select(`id="${id}"`, opt(1, '1 set', bestOf !== 3) + opt(3, 'Melhor de 3 sets', bestOf === 3)));
 const bestOfIn = (box, id) => (box.querySelector(id).value === '3' ? 3 : 1);
+
+/* ---------- edição ao mesmo tempo ---------- */
+const NOTICE = '<p class="ft warn" role="alert" data-notice></p>';
+function notice(box, text) {
+  update(box.querySelector('[data-notice]'), text ? `${icon('warning')}<span>${esc(text)}</span>` : '');
+}
+function resultText(m) {
+  const { dec } = judge(m.sets, m.bestOf, m.wo), won = dec == null ? '' : `${nameOf(dec ? m.b : m.a)} venceu `;
+  return m.wo ? `${won}por W.O.` : `${won}${won ? 'por ' : ''}${m.sets.map((s) => (dec ? `${s.b} a ${s.a}` : `${s.a} a ${s.b}`)).join(', ')}.`;
+}
+/**
+ * Impede que uma janela aberta apague, sem aviso, o que outra pessoa salvou no mesmo jogo.
+ * Se o jogo mudou, o primeiro toque em salvar ou apagar só avisa. O segundo vale.
+ * @param {() => any} read o jogo como está agora
+ */
+function guard(box, read) {
+  const opened = read(); let seen = opened;
+  const show = () => {
+    const m = read(), who = m?.by?.uid === author().uid ? 'Você' : m?.by?.name || 'Outra pessoa';
+    notice(box, sameResult(m, opened) ? '' : m ? `${who} lançou este jogo: ${resultText(m)}` : 'Este resultado foi apagado enquanto a janela estava aberta.');
+  };
+  return {
+    show,
+    pass() {
+      const m = read(); if (sameResult(m, seen)) return true;
+      seen = m; show();
+      box.querySelector('[type=submit]').textContent = m ? 'Substituir resultado' : 'Salvar de novo';
+      return false;
+    },
+  };
+}
+// Grava só os campos mexidos nesta janela: outra pessoa pode ter mudado o resto.
+function changes(next, was) {
+  const diff = Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k]));
+  return diff.length ? Object.fromEntries(diff) : null;
+}
+const GONE = 'Este campeonato foi apagado ou mudou de temporada.';
+// Sem o campeonato, o que for salvo ficaria solto no banco.
+function lock(box) {
+  notice(box, GONE);
+  for (const b of box.querySelectorAll('[type=submit], [data-remove]')) b.disabled = true;
+}
 
 /* ---------- placar ---------- */
 /**
@@ -75,19 +118,24 @@ export function openMatch(tid, k) {
     openSheet(`${head(title, sub)}<div class="mc still">${sides(r)}</div>${why ? `<p>${why}</p>` : ''}${go}${foot(CLOSE + enter)}`);
     return;
   }
-  const path = `matches/${matchId(t.id, k)}`, names = sideNames(r);
+  const path = `matches/${matchId(t.id, k)}`, names = sideNames(r), now = () => tourOf(tid)?.R[k]?.m;
   const deps = dependents(t, k).filter((q) => hasResult(R[q].m)).map((q) => R[q].def.n);
-  let form;
+  let form, others;
   openSheet(`${head(title, sub)}<div data-score></div>
-    ${deps.length ? `<p class="note">Trocar o vencedor muda quem joga ${deps.length === 1 ? `o jogo ${deps[0]}` : `os jogos ${deps.join(', ')}`}. Esses placares ficam marcados para revisar.</p>` : ''}${go}
+    ${deps.length ? `<p class="note">Trocar o vencedor muda quem joga ${deps.length === 1 ? `o jogo ${deps[0]}` : `os jogos ${deps.join(', ')}`}. Esses placares ficam marcados para revisar.</p>` : ''}${go}${NOTICE}
     ${foot(`${r.m ? removeBtn('Confirmar: apagar resultado') : ''}${CANCEL}${submitBtn('Salvar resultado')}`)}`, {
     mount(box) {
       form = scoreForm(box, () => ({ bestOf: t.bestOf === 3 ? 3 : 1, names }), r.stale ? null : r.m);
-      onRemove(box, () => save(fb.del(path), 'Resultado apagado.'));
+      others = guard(box, now);
+      onRemove(box, () => others.pass() && save(fb.del(path), 'Resultado apagado.'));
     },
+    live(box) { if (tourOf(tid)) others.show(); else lock(box); },
     submit() {
-      const v = form.check(true); if (!v) return false;
-      save(fb.put(path, { kind: 't', tid: t.id, year: t.year, key: k, a: r.a, b: r.b, ...v, by: author(), at: fb.now() }), 'Resultado salvo.');
+      const v = form.check(true); if (!v || !tourOf(tid)) return false;
+      const m = { kind: 't', tid: t.id, year: t.year, key: k, a: r.a, b: r.b, ...v };
+      if (now() && sameResult(m, now())) { toast('Esse resultado já está salvo.'); return; }
+      if (!others.pass()) return false;
+      save(fb.put(path, { ...m, by: author(), at: fb.now() }), 'Resultado salvo.');
     },
   });
 }
@@ -102,21 +150,33 @@ export function openFriendly(id) {
   const act = activePlayers(), pool = [...act, ...S.players.filter((p) => p.active === false && (p.id === m?.a || p.id === m?.b))];
   if (pool.length < 2) { openSheet(`${head('Jogo avulso')}<p>Cadastre pelo menos 2 jogadores.</p>${foot(CLOSE)}`); return; }
   const people = (sel) => pool.map((p) => opt(p.id, p.name, p.id === sel)).join('');
-  let form, pair;
+  const now = () => S.matches.find((q) => q.id === id);
+  let form, pair, others, repeated = false;
   openSheet(`${head(m ? 'Editar jogo avulso' : 'Registrar jogo avulso')}
     <div class="two">${field('Jogador 1', select('id="fa"', people(m?.a || pool[0].id)))}${field('Jogador 2', select('id="fb"', people(m?.b || pool[1].id)))}</div>
     <div class="two">${field('Data', `<input class="in" type="date" id="fdate" value="${esc(m?.date || today())}">`)}${setsSelect('fbo', m?.bestOf || 3)}</div>
-    <div data-score></div>
+    <div data-score></div>${NOTICE}
     ${foot(`${m ? removeBtn('Confirmar: apagar jogo') : ''}${CANCEL}${submitBtn('Salvar jogo')}`)}`, {
     mount(box) {
       pair = () => [box.querySelector('#fa').value, box.querySelector('#fb').value];
       form = scoreForm(box, () => { const [a, b] = pair(); return { bestOf: bestOfIn(box, '#fbo'), names: [nameOf(a), nameOf(b)], error: a === b ? 'Escolha dois jogadores diferentes.' : '' }; }, m);
       box.addEventListener('change', (e) => { if (e.target.matches('#fa, #fb, #fbo')) form.draw(); });
-      onRemove(box, () => save(fb.del(`matches/${m.id}`), 'Jogo apagado.'));
+      others = guard(box, now);
+      onRemove(box, () => others.pass() && save(fb.del(`matches/${m.id}`), 'Jogo apagado.'));
     },
+    live() { if (m) others.show(); },
     submit(box) {
       const v = form.check(true); if (!v) return false;
       const [a, b] = pair(), date = box.querySelector('#fdate').value || today();
+      if (!others.pass()) return false;
+      // Os dois jogadores podem lançar o mesmo jogo, cada um no seu celular.
+      const twin = !m && !repeated && D.friendlies.find((q) => q.m.date === date && [a, b].every((p) => p === q.a || p === q.b));
+      if (twin) {
+        repeated = true;
+        notice(box, `Já existe um jogo entre os dois nesta data: ${resultText(twin.m)}`);
+        box.querySelector('[type=submit]').textContent = 'Salvar outro jogo';
+        return false;
+      }
       save(fb.put(`matches/${m?.id || fb.newId('matches')}`, { kind: 'f', tid: null, key: null, year: yearOf(date), date, a, b, ...v, by: author(), at: fb.now() }), 'Jogo salvo.');
       setYear(yearOf(date));
     },
@@ -184,23 +244,32 @@ export function openNewTour() {
 
 export function openEditTour() {
   const x = tourOf(S.route.tid); if (!x || !canEdit()) return;
-  const { t } = x, matches = Object.values(D.byT[t.id] || {}), locked = matches.length > 0, seeds = [...t.seeds];
+  // Lê os jogos na hora de salvar: pode entrar um resultado com a janela aberta.
+  const { t } = x, matches = () => Object.values(D.byT[t.id] || {}), seeds = [...t.seeds];
+  const LOCKED = '<p class="note">A ordem dos jogadores trava depois do primeiro resultado. Mudar os sets por jogo recalcula quem venceu cada partida.</p>';
+  let locked = matches().length > 0;
   openSheet(`${head('Editar campeonato')}
     <div class="two">${field('Nome', `<input class="in" id="ename" data-focus maxlength="40" value="${esc(t.name)}">`)}${field('Data', `<input class="in" type="date" id="edate" value="${esc(t.date)}">`)}</div>
     ${setsSelect('ebo', t.bestOf)}
-    ${locked ? '<p class="note">A ordem dos jogadores trava depois do primeiro resultado. Mudar os sets por jogo recalcula quem venceu cada partida.</p>' : orderField('Ordem')}
+    <div data-seeds>${locked ? LOCKED : orderField('Ordem')}</div>${NOTICE}
     ${foot(`${isAdmin() ? removeBtn('Confirmar: apagar tudo') : ''}${CANCEL}${submitBtn('Salvar')}`)}`, {
     mount(box) {
       if (!locked) { const draw = () => update(box.querySelector('[data-order]'), orderRows(seeds)); onReorder(box, seeds, draw); draw(); }
       onRemove(box, () => {
-        save(fb.batch([...matches.map((m) => `matches/${m.id}`), `tournaments/${t.id}`].map((path) => ({ op: 'delete', path }))), 'Campeonato apagado.');
+        save(fb.batch([...matches().map((m) => `matches/${m.id}`), `tournaments/${t.id}`].map((path) => ({ op: 'delete', path }))), 'Campeonato apagado.');
         location.hash = '#campeonatos';
       });
     },
+    live(box) {
+      if (!tourOf(t.id)) { lock(box); return; }
+      if (!locked && matches().length) { locked = true; box.querySelector('[data-seeds]').innerHTML = LOCKED; }
+    },
     submit(box) {
+      if (!tourOf(t.id)) return false;
       const date = box.querySelector('#edate').value || t.date, year = yearOf(date);
-      const data = { name: box.querySelector('#ename').value.trim() || t.name, date, year, bestOf: bestOfIn(box, '#ebo'), ...(locked ? {} : { seeds }) };
-      const moved = year === t.year ? [] : matches.map((m) => ({ op: 'update', path: `matches/${m.id}`, data: { year } }));
+      const next = { name: box.querySelector('#ename').value.trim() || t.name, date, year, bestOf: bestOfIn(box, '#ebo'), ...(locked ? {} : { seeds }) };
+      const data = changes(next, t); if (!data) return;
+      const moved = year === t.year ? [] : matches().map((m) => ({ op: 'update', path: `matches/${m.id}`, data: { year } }));
       save(fb.batch([{ op: 'update', path: `tournaments/${t.id}`, data }, ...moved]), 'Campeonato atualizado.');
       setYear(year);
     },
@@ -223,7 +292,8 @@ export function openPlayer(pid) {
       if (!isAdmin()) return;
       const name = box.querySelector('#pname').value.trim();
       if (!name) { box.querySelector('[data-error]').textContent = 'Digite um nome.'; return false; }
-      save(fb.patch(`players/${pid}`, { name, active: box.querySelector('#pact').checked }), 'Jogador atualizado.');
+      const data = changes({ name, active: box.querySelector('#pact').checked }, { active: true, ...p });
+      if (data) save(fb.patch(`players/${pid}`, data), 'Jogador atualizado.');
     },
   });
 }

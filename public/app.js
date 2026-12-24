@@ -1,7 +1,7 @@
 // Ponto de entrada: rotas, desenho da tela e ações dos botões.
 import * as fb from './fb.js';
 import { S, FIRST_YEAR, boot, claimAdmin, login, onChange, phase, retry, save, setYear, tourOf } from './store.js';
-import { $, esc, icon, calm, update, closeSheet, toast, applyTheme, toggleTheme, paintBar } from './ui.js';
+import { $, esc, icon, calm, update, closeSheet, refreshSheet, toast, applyTheme, toggleTheme, paintBar } from './ui.js';
 import { playCourt, stopCourt } from './court.js';
 import { vRanking, vTours, vTour, vGames, vPlayers, vAdmin, vLoading, vTrouble, treeFits, treeWide } from './views.js';
 import { openMatch, openFriendly, openNewTour, openEditTour, openPlayer, openAddPlayers, openPoints, openAccount } from './dialogs.js';
@@ -120,5 +120,5 @@ for (const q of [treeFits, treeWide]) q.addEventListener('change', render);
 addEventListener('offline', render);
 addEventListener('online', () => { if (['offline', 'failed', 'broken'].includes(phase())) retry(); else render(); });
 
-applyTheme(); onChange(render); readRoute(); render(); boot();
+applyTheme(); onChange(() => { render(); refreshSheet(); }); readRoute(); render(); boot();
 navigator.serviceWorker?.register('/sw.js').catch((e) => console.error('sw', e));
