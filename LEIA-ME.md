@@ -12,7 +12,12 @@ Agentes de IA devem ler também o [AGENTS.md](AGENTS.md).
 
 ## Arquivos
 
-- `public/` site (index.html, app.js, logic.js e fb.js, que é o Firebase empacotado)
+- `public/` site, sem etapa de build:
+  - `app.js` navegação e cliques; `store.js` estado e Firestore; `views.js` telas; `dialogs.js` janelas
+  - `logic.js` regras de chave e pontuação; `playoffs.js` importação dos playoffs iniciais
+  - `ui.js` peças de interface; `court.js` desenhos da quadra e da bola; `style.css` visual
+  - `sw.js` abre o app sem internet: arquivo novo em `public/` entra na lista `SHELL`
+  - `fb.js` Firebase empacotado; `icons.svg` ícones Phosphor (MIT); `fonts/` Inter e Geist (OFL)
 - `src/fb-entry.js` origem do fb.js (`npx esbuild src/fb-entry.js --bundle --format=esm --minify --outfile=public/fb.js`)
 - `firestore.rules` regras: leitura pública, escrita só para e-mails liberados
 - `test/` testes (`npm test`)
@@ -49,6 +54,6 @@ https://console.firebase.google.com/project/SEU-PROJETO/authentication/providers
 
 1. Abra https://SEU-PROJETO.web.app e entre com o Google. A primeira pessoa a entrar
    pode virar administradora: faça isso antes de mandar o link para o grupo.
-2. Em Campeonatos (ou Jogadores), toque em "Importar os playoffs iniciais (19/12)".
+2. Em Campeonatos (ou Jogadores), toque em "Importar playoffs iniciais".
 3. Em Jogadores → Administração, libere o e-mail Google de quem vai lançar placares.
    Qualquer pessoa com o link vê tudo ao vivo; só os e-mails liberados editam.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { judge, resolve, standings, rrSchedule, seasonRanking, headToHead, validateResult, dependents, DE6 } from '../public/logic.js';
+import { judge, resolve, resolveFriendly, standings, rrSchedule, seasonRanking, records, validateResult, dependents, DE6 } from '../public/logic.js';
 
 // judge
 assert.equal(judge([{ a: 6, b: 4 }], 1).dec, 0);
@@ -59,8 +59,14 @@ assert.equal(rst.done, true);
 
 // ranking
 const players = P.map((id) => ({ id }));
-const rank = seasonRanking(players, [{ t, R, st }], [{ a: 'bruno', b: 'luisa', sets: [{ a: 6, b: 3 }], bestOf: 1 }], { pts: [10, 7, 5, 3, 2, 1], win: 0 });
+const rank = seasonRanking(players, [{ t, R, st }], [resolveFriendly({ a: 'bruno', b: 'luisa', sets: [{ a: 6, b: 3 }], bestOf: 1 })], { pts: [10, 7, 5, 3, 2, 1], win: 0 });
 assert.equal(rank[0].p, 'luisa'); assert.equal(rank[0].pts, 10); assert.equal(rank[5].p, 'bruno'); assert.equal(rank[5].fw, 1);
-const h = headToHead('luisa', [{ t, R, st }], []);
-assert.deepEqual(h.poliana, { w: 1, l: 0 });
+const { luisa, poliana } = records([{ t, R, st }], []);
+assert.deepEqual(luisa.vs.poliana, { w: 1, l: 0 });
+assert.deepEqual(poliana.vs.luisa, { w: 0, l: 1 });
+
+// set lançado como 1 a 0 conta como set, não como game
+assert.equal(st.stats.luisa.sw, 4);
+assert.equal(st.stats.luisa.gw + st.stats.luisa.gl, 0);
+assert.equal(rst.stats.a.gw, 12);
 console.log('logic ok', DE6.length);
