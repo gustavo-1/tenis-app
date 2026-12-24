@@ -6,9 +6,9 @@ const eu = { uid: 'teste', email: 'teste@exemplo.com', displayName: 'Teste' };
 let dados = null;
 try { dados = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { /* começa do zero */ }
 if (!dados) {
-  // Com um administrador e sem jogadores, o app importa sozinho os playoffs iniciais de 2026.
+  // Começa sem jogadores. O botão "Importar playoffs iniciais", só em 2026, traz um campeonato pronto.
   dados = { 'config/access': { admins: [eu.email], editors: [] }, 'config/meta': { setup: true } };
-  localStorage.setItem('tenis-year', '2026');
+  sessionStorage.setItem('tenis-year', '2026');
 }
 const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(dados));
 window.__STORE = new Proxy(dados, {

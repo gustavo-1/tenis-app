@@ -51,6 +51,13 @@ export function judge(sets, bestOf = 1, wo = null) {
 
 export const hasResult = (m) => !!m && (m.wo === 'a' || m.wo === 'b' || (Array.isArray(m.sets) && m.sets.some((s) => num(s && s.a) != null || num(s && s.b) != null)));
 
+// Dois registros dizem o mesmo resultado? Quem lançou e quando não contam.
+export function sameResult(x, y) {
+  if (!x || !y) return !x && !y;
+  const text = (m) => JSON.stringify([m.a, m.b, m.date || '', m.bestOf || 1, m.wo || '', (m.sets || []).map((s) => [num(s?.a), num(s?.b)])]);
+  return text(x) === text(y);
+}
+
 // Calendário de todos contra todos (método do círculo).
 export function rrSchedule(seeds) {
   const list = [...seeds];

@@ -330,6 +330,7 @@ textarea.in{height:auto;padding:12px 14px;resize:vertical;display:block}
 .check{display:flex;gap:12px;min-height:44px;cursor:pointer}
 .order li{display:grid;grid-template-columns:20px 1fr auto auto;align-items:center;gap:4px;min-height:48px;border-top:1px solid var(--line);background:var(--surface)}
 .order b{color:var(--ink3);font-weight:400;font-variant-numeric:tabular-nums}
+[data-notice]:empty{display:none}
 .err{color:var(--danger);font-size:14px}.err:empty{display:none}
 
 /* janelas */
