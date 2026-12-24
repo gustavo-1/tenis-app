@@ -7,7 +7,9 @@
     "test": "test"
   },
   "scripts": {
-    "test": "node test/sintaxe.test.mjs && node test/logic.test.mjs"
+    "test": "node test/sintaxe.test.mjs && node test/logic.test.mjs",
+    "previa": "node scripts/testar.mjs previa",
+    "local": "node scripts/testar.mjs local"
   },
   "keywords": [],
   "author": "",

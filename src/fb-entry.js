@@ -4,11 +4,12 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence,
+  connectAuthEmulator,
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
   doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp,
-  query, where, getDoc, getDocs,
+  query, where, getDoc, getDocs, connectFirestoreEmulator,
 } from 'firebase/firestore';
 
 let app, auth, db;
@@ -24,6 +25,13 @@ export async function init() {
   // Login no mesmo domínio do app evita problemas de cookies de terceiros no celular.
   app = initializeApp(cfg);
   auth = getAuth(app);
+  // Só existe na montagem de `npm run local` (scripts/testar.mjs). Em produção este trecho não faz nada.
+  if (typeof EMULADORES !== 'undefined') {
+    connectAuthEmulator(auth, `http://${EMULADORES.auth}`);
+    db = initializeFirestore(app, { localCache: memoryLocalCache() });
+    connectFirestoreEmulator(db, ...EMULADORES.firestore);
+    return true;
+  }
   try { await setPersistence(auth, browserLocalPersistence); } catch (e) { /* segue com o padrão */ }
   try {
     db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });

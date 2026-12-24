@@ -7,7 +7,7 @@ jogos avulsos e estatísticas de cada jogador. Roda no Firebase (Hosting, Firest
 ## Publicar mudanças
 
 Todo merge na branch `main` do GitHub vai para produção sozinho.
-O passo a passo, como desfazer e o que fazer se falhar estão no [DEPLOY.md](DEPLOY.md).
+O passo a passo, como testar antes, como desfazer e o que fazer se falhar estão no [DEPLOY.md](DEPLOY.md).
 Agentes de IA devem ler também o [AGENTS.md](AGENTS.md).
 
 ## Arquivos
@@ -16,7 +16,8 @@ Agentes de IA devem ler também o [AGENTS.md](AGENTS.md).
 - `src/fb-entry.js` origem do fb.js (`npx esbuild src/fb-entry.js --bundle --format=esm --minify --outfile=public/fb.js`)
 - `firestore.rules` regras: leitura pública, escrita só para e-mails liberados
 - `test/` testes (`npm test`)
-- `.github/workflows/publicar.yml` verificações e publicação automática
+- `.github/workflows/publicar.yml` verificações e publicação automática; `previa.yml` link de teste de cada branch
+- `scripts/testar.mjs` e `firebase.local.json` versão de teste no computador (`npm run previa` e `npm run local`)
 - `DEPLOY.md` como publicar; `AGENTS.md` regras para agentes de IA (o `CLAUDE.md` aponta para ele)
 - `deploy.sh` cria uma cópia do app em outro projeto Firebase
 
