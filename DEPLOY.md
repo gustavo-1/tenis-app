@@ -32,6 +32,7 @@ Nenhum destes jeitos mexe no banco da turma.
 - **Link da branch:** aparece no resumo da execução "Link de teste" em
   [Actions](https://github.com/gustavo-1/tenis-app/actions/workflows/previa.yml) e, se houver PR, nele também.
   Cada envio atualiza o mesmo link, que vale 7 dias. Quem tiver o link consegue abrir.
+  Branches de um fork não ganham link: use `npm run previa` ou peça acesso de escrita ao repositório.
 - **No computador:** depois de salvar um arquivo de `public/`, recarregue a página. Ctrl+C fecha.
 - **Mudou regras do banco, login ou `src/fb-entry.js`?** Teste com `npm run local`. O painel dos emuladores
   fica em http://localhost:4000. A primeira execução baixa os emuladores e demora alguns minutos.
