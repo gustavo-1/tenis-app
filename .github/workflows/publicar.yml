@@ -1,0 +1,59 @@
+# PR aberto: roda as verificações.
+# Entrou na main: roda as verificações e publica no Firebase (produção).
+name: Verificar e publicar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJETO: tenis-turma-f2lrs
+  SITE: https://tenis-turma-f2lrs.web.app
+
+jobs:
+  verificar:
+    name: Verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm test
+
+  publicar:
+    name: Publicar no Firebase
+    needs: verificar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Uma publicação por vez, sem interromper a que já começou.
+    concurrency:
+      group: producao
+      cancel-in-progress: false
+    environment:
+      name: producao
+      url: ${{ env.SITE }}
+    permissions:
+      contents: read
+      id-token: write # login no Google sem senha guardada (ver scripts/configurar-publicacao.sh)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm install --global firebase-tools@15.40.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/64196757452/locations/global/workloadIdentityPools/github/providers/tenis-app
+          service_account: github-publicar@tenis-turma-f2lrs.iam.gserviceaccount.com
+      - name: Publicar site e regras do banco
+        run: firebase deploy --only firestore:rules,hosting --project "$PROJETO" --non-interactive --message "GitHub ${GITHUB_SHA::7}"
+      - name: Conferir se o site no ar é igual ao da main
+        run: ./scripts/conferir-site.sh "$SITE"

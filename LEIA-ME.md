@@ -36,11 +36,24 @@ https://console.firebase.google.com/project/SEU-PROJETO/authentication/providers
 
 ## Atualizar depois
 
-    firebase deploy --only firestore:rules,hosting
+Tudo que entra na branch `main` do GitHub vai para produção:
+
+1. Abra um pull request (PR) com a mudança. O GitHub roda as verificações.
+2. Faça o merge do PR. O GitHub publica o site e as regras do banco no Firebase
+   e confere se o que está no ar é igual ao da `main`.
+
+O andamento aparece na aba Actions. Para desfazer uma mudança, use o botão Revert
+do PR e faça o merge do novo PR.
+
+Não publique mais pelo computador: o próximo merge substitui o que estiver no ar
+pelo que está na `main`.
+
+A autorização do GitHub no Google é feita uma única vez com `scripts/configurar-publicacao.sh`.
 
 ## Arquivos
 
 - `public/` site (index.html, app.js, logic.js e fb.js, que é o Firebase empacotado)
 - `src/fb-entry.js` origem do fb.js (`npx esbuild src/fb-entry.js --bundle --format=esm --minify --outfile=public/fb.js`)
 - `firestore.rules` regras: leitura pública, escrita só para e-mails liberados
-- `test/` testes da lógica (`node test/logic.test.mjs`)
+- `test/` testes (`npm test`)
+- `.github/workflows/publicar.yml` verificações e publicação automática
