@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { judge, resolve, resolveFriendly, standings, rrSchedule, seasonRanking, records, validateResult, dependents, DE6 } from '../public/logic.js';
+import { judge, resolve, resolveFriendly, standings, rrSchedule, seasonRanking, records, sameResult, validateResult, dependents, DE6 } from '../public/logic.js';
 
 // judge
 assert.equal(judge([{ a: 6, b: 4 }], 1).dec, 0);
@@ -69,4 +69,11 @@ assert.deepEqual(poliana.vs.luisa, { w: 0, l: 1 });
 assert.equal(st.stats.luisa.sw, 4);
 assert.equal(st.stats.luisa.gw + st.stats.luisa.gl, 0);
 assert.equal(rst.stats.a.gw, 12);
+// aviso de edição ao mesmo tempo
+const jogo = { a: 'x', b: 'y', sets: [{ a: 6, b: 3 }], bestOf: 1, wo: null, by: { uid: '1' } };
+assert.equal(sameResult(jogo, { ...jogo, by: { uid: '2' }, at: 5 }), true);
+assert.equal(sameResult(jogo, { ...jogo, sets: [{ a: 6, b: 4 }] }), false);
+assert.equal(sameResult(jogo, { ...jogo, sets: [], wo: 'a' }), false);
+assert.equal(sameResult(jogo, undefined), false);
+assert.equal(sameResult(undefined, null), true);
 console.log('logic ok', DE6.length);

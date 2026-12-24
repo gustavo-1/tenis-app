@@ -51,10 +51,12 @@ export function update(root, html) {
 }
 
 /* ---------- janelas ----------
-   submit roda no botão principal ou no Enter. Devolver false mantém a janela aberta. */
-let current = null;
+   submit roda no botão principal ou no Enter. Devolver false mantém a janela aberta.
+   live roda quando chegam dados novos com a janela aberta. */
+let current = null, onData = null;
 export const closeSheet = () => current?.();
-export function openSheet(html, { mount, submit } = {}) {
+export const refreshSheet = () => onData?.();
+export function openSheet(html, { mount, submit, live } = {}) {
   current?.(true);
   const d = document.createElement('dialog');
   d.className = 'sheet'; d.setAttribute('aria-labelledby', 'sheet-title');
@@ -63,10 +65,10 @@ export function openSheet(html, { mount, submit } = {}) {
   document.body.append(d);
   const close = (now) => {
     if (current !== close) return;
-    current = null; d.close();
+    current = onData = null; d.close();
     if (now === true || calm()) d.remove(); else setTimeout(() => d.remove(), 220);
   };
-  current = close;
+  current = close; onData = live ? () => live(d) : null;
   // Tocar fora fecha, menos quando já tem algo digitado.
   let down = false, edited = false;
   d.addEventListener('input', () => { edited = true; });
