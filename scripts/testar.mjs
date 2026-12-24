@@ -48,7 +48,7 @@ function acompanhar() {
 }
 
 function servir() {
-  const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+  const tipos = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
   createServer((req, res) => {
     const nome = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const arq = resolve(site, '.' + (nome === '/' ? '/index.html' : nome));
