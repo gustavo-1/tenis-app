@@ -4,7 +4,25 @@ App para organizar os jogos de tênis do grupo ao longo do ano: ranking da tempo
 campeonatos (chave superior e inferior com 6, ou todos contra todos de 3 a 8),
 jogos avulsos e estatísticas de cada jogador. Roda no Firebase (Hosting, Firestore e login com Google).
 
-## Publicar
+## Publicar mudanças
+
+Todo merge na branch `main` do GitHub vai para produção sozinho.
+O passo a passo, como desfazer e o que fazer se falhar estão no [DEPLOY.md](DEPLOY.md).
+Agentes de IA devem ler também o [AGENTS.md](AGENTS.md).
+
+## Arquivos
+
+- `public/` site (index.html, app.js, logic.js e fb.js, que é o Firebase empacotado)
+- `src/fb-entry.js` origem do fb.js (`npx esbuild src/fb-entry.js --bundle --format=esm --minify --outfile=public/fb.js`)
+- `firestore.rules` regras: leitura pública, escrita só para e-mails liberados
+- `test/` testes (`npm test`)
+- `.github/workflows/publicar.yml` verificações e publicação automática
+- `DEPLOY.md` como publicar; `AGENTS.md` regras para agentes de IA (o `CLAUDE.md` aponta para ele)
+- `deploy.sh` cria uma cópia do app em outro projeto Firebase
+
+## Criar uma cópia em outro projeto Firebase
+
+Só para quem quer um app novo, separado deste. Não use para atualizar o app da turma.
 
 No Mac ou Linux, dentro desta pasta:
 
@@ -26,34 +44,10 @@ Depois do deploy, um passo no console (o CLI não faz): Authentication → Come�
 Google → Ativar → Salvar, em
 https://console.firebase.google.com/project/SEU-PROJETO/authentication/providers
 
-## Primeiro acesso
+## Primeiro acesso em uma cópia nova
 
 1. Abra https://SEU-PROJETO.web.app e entre com o Google. A primeira pessoa a entrar
    pode virar administradora: faça isso antes de mandar o link para o grupo.
 2. Em Campeonatos (ou Jogadores), toque em "Importar os playoffs iniciais (19/12)".
 3. Em Jogadores → Administração, libere o e-mail Google de quem vai lançar placares.
    Qualquer pessoa com o link vê tudo ao vivo; só os e-mails liberados editam.
-
-## Atualizar depois
-
-Tudo que entra na branch `main` do GitHub vai para produção:
-
-1. Abra um pull request (PR) com a mudança. O GitHub roda as verificações.
-2. Faça o merge do PR. O GitHub publica o site e as regras do banco no Firebase
-   e confere se o que está no ar é igual ao da `main`.
-
-O andamento aparece na aba Actions. Para desfazer uma mudança, use o botão Revert
-do PR e faça o merge do novo PR.
-
-Não publique mais pelo computador: o próximo merge substitui o que estiver no ar
-pelo que está na `main`.
-
-A autorização do GitHub no Google é feita uma única vez com `scripts/configurar-publicacao.sh`.
-
-## Arquivos
-
-- `public/` site (index.html, app.js, logic.js e fb.js, que é o Firebase empacotado)
-- `src/fb-entry.js` origem do fb.js (`npx esbuild src/fb-entry.js --bundle --format=esm --minify --outfile=public/fb.js`)
-- `firestore.rules` regras: leitura pública, escrita só para e-mails liberados
-- `test/` testes (`npm test`)
-- `.github/workflows/publicar.yml` verificações e publicação automática

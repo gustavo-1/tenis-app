@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Cria o projeto Firebase e publica o app de tênis.
+# Cria uma cópia do app de tênis em OUTRO projeto Firebase.
+# O app da turma é publicado pelo GitHub no merge para a main (ver DEPLOY.md).
 # Uso: ./deploy.sh            (cria um projeto novo)
 #      ./deploy.sh meu-projeto (publica num projeto que já existe)
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ "${1:-}" = "tenis-turma-f2lrs" ]; then
+  echo "O app da turma é publicado pelo GitHub no merge para a main. Veja o DEPLOY.md."
+  exit 1
+fi
 command -v firebase >/dev/null || npm install -g firebase-tools
 firebase login --no-localhost >/dev/null 2>&1 || firebase login
 PROJECT="${1:-}"
