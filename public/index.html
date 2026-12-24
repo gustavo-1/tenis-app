@@ -3,246 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f56b0">
+<meta name="theme-color" content="#ffffff">
 <title>Tênis da turma</title>
 <meta name="description" content="Ranking, campeonatos e jogos de tênis do grupo ao longo do ano.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23d8f03a'/%3E%3Cpath d='M10 20c12 4 18 14 18 24M54 44c-12-4-18-14-18-24' stroke='%23fff' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<script>
+(() => { let s = null; try { s = localStorage.getItem('tenis-tema'); } catch (e) {}
+  const d = s ? s === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = d ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = d ? '#0b3c66' : '#0b62ab'; })();
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;
-  --court:#1f56b0;--court2:#17468f;--ball:#d8f03a;--ballink:#10213f;
-  --bg:light-dark(#eef2f8,#0a1628);--card:light-dark(#fff,#13284f);--ink:light-dark(#0e1f3d,#eaf0ff);
-  --mu:light-dark(#5a6b88,#93a3c4);--rule:light-dark(#dbe2ee,#26406e);--soft:light-dark(#f3f6fb,#0f2042);
-  --win:light-dark(#1d7a3a,#7fe0a0);--warn:light-dark(#8a5a00,#ffd27a);--warnbg:light-dark(#fff4d6,#3a3010);
-  --r:14px;--nav:64px}
-*{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.2px}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
-.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="modulepreload" href="fb.js">
+<link rel="modulepreload" href="logic.js">
+<link rel="modulepreload" href="ui.js">
+<link rel="modulepreload" href="store.js">
+<link rel="modulepreload" href="court.js">
+<link rel="modulepreload" href="playoffs.js">
+<link rel="modulepreload" href="views.js">
+<link rel="modulepreload" href="dialogs.js">
 </head>
 <body>
-
-<style>
-.top{background:var(--court);color:#fff;padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:20;box-shadow:0 2px 0 rgba(255,255,255,.9)}
-.top .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-right:auto}
-.brand i{width:30px;height:30px;border-radius:50%;background:var(--ball);flex:none;position:relative;overflow:hidden}
-.brand i::before,.brand i::after{content:"";position:absolute;border:3px solid #fff;border-radius:50%;width:30px;height:30px}
-.brand i::before{left:-19px;top:0}.brand i::after{right:-19px;top:0}
-.brand b{font:800 22px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
-@media(max-width:420px){.brand b{font-size:20px}.me span:not(.av){display:none}.me{padding:0 6px}.me .av{margin-left:0}}
-.yr{height:40px;min-width:78px;border-radius:10px;border:2px solid rgba(255,255,255,.7);background:transparent;color:#fff;padding:0 8px;font-weight:700}
-.yr option{color:#0e1f3d}
-.me{height:40px;min-width:40px;border-radius:999px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;padding:0 14px;display:flex;align-items:center;gap:8px}
-.me .av{width:26px;height:26px;border-radius:50%;background:var(--ball);color:var(--ballink);display:grid;place-items:center;font-size:14px;margin-left:-8px}
-.tabs{display:none}
-@media(min-width:820px){.tabs{display:flex;gap:4px;margin-left:16px}.tabs a{padding:8px 12px;border-radius:999px;text-decoration:none;font-weight:600;opacity:.85}.tabs a.on{background:#fff;color:var(--court);opacity:1}}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
-.nav a{height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;font-size:13px;font-weight:600;color:var(--mu)}
-.nav a svg{width:24px;height:24px}
-.nav a.on{color:var(--court)}
-@media (prefers-color-scheme:dark){.nav a.on{color:var(--ball)}}
-@media(min-width:820px){.nav{display:none}body{padding-bottom:24px}}
-</style>
+<a class="skip" href="#view" id="skip">Pular para o conteúdo</a>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#ranking"><i aria-hidden="true"></i><b>Tênis da turma</b></a>
-  <nav class="tabs" id="tabs" aria-label="Seções">
-    <a href="#ranking" data-tab="ranking">Ranking</a><a href="#campeonatos" data-tab="campeonatos">Campeonatos</a><a href="#jogos" data-tab="jogos">Jogos avulsos</a><a href="#jogadores" data-tab="jogadores">Jogadores</a>
+  <a class="brand" href="#ranking" aria-label="Tênis da turma, início"><svg class="ball" viewBox="0 0 256 256" aria-hidden="true"><circle class="ball-seam" cx="128" cy="128" r="103"/><use class="ball-felt" href="icons.svg#tennis-ball-fill"/></svg><b>Tênis da turma</b></a>
+  <nav class="tabs" aria-label="Seções">
+    <i class="tabs-hl" id="tabhl" aria-hidden="true"></i>
+    <a href="#ranking" data-tab="ranking">Ranking</a><a href="#campeonatos" data-tab="campeonatos">Campeonatos</a><a href="#jogos" data-tab="jogos">Avulsos</a><a href="#jogadores" data-tab="jogadores">Jogadores</a>
   </nav>
-  <select class="yr" id="year" aria-label="Temporada(teste processo de deploy numero)"></select>
-  <button class="me" id="me" type="button">Entrar</button>
+  <div class="tools">
+    <label class="sel sel-s"><span class="vh">Temporada</span><select id="year"></select><svg class="i" aria-hidden="true"><use href="icons.svg#caret-down"/></svg></label>
+    <button class="ib theme" id="theme" type="button" aria-label="Trocar tema"><svg class="i sun" aria-hidden="true"><use href="icons.svg#sun"/></svg><svg class="i moon" aria-hidden="true"><use href="icons.svg#moon"/></svg></button>
+    <button class="btn sm" id="me" type="button" data-role="unknown">Entrar</button>
+  </div>
 </div></header>
-
-<style>
-.banner{margin:12px auto 0;max-width:1100px;padding:0 16px}
-.banner p{margin:0;padding:12px 14px;border-radius:12px;background:var(--warnbg);color:var(--warn);font-weight:600;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.banner p button{border:2px solid currentColor;background:transparent;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700}
-main{padding:16px 0 32px}
-.hero{display:grid;gap:6px;margin:6px 0 18px}
-.hero h1{font-size:clamp(34px,7vw,52px)}
-.hero p{margin:0;color:var(--mu)}
-.sec{margin:26px 0 10px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.sec h2{font-size:26px}
-.card{background:var(--card);border-radius:var(--r);padding:16px;border:1px solid var(--rule)}
-.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--court);background:transparent;color:var(--court);font-weight:700;display:inline-flex;align-items:center;gap:8px;text-decoration:none;justify-content:center}
-.btn.pri{background:var(--court);color:#fff}
-.btn.ball{background:var(--ball);border-color:var(--ballink);color:var(--ballink)}
-.btn.danger{border-color:#b3261e;color:#b3261e}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-@media (prefers-color-scheme:dark){.btn{border-color:#9fc0ff;color:#cfe0ff}.btn.pri{background:#2f6fd6;border-color:#2f6fd6;color:#fff}}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--soft);color:var(--mu)}
-.chip.live{background:var(--ball);color:var(--ballink)}
-.chip.done{background:light-dark(#dff3e4,#123b22);color:var(--win)}
-.muted{color:var(--mu)}
-.empty{text-align:center;padding:36px 16px}
-.empty h2{font-size:28px;margin-bottom:6px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
-.toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:#0e1f3d;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
-
-</style>
-<div id="banner" class="banner" hidden></div>
-<main class="wrap" id="view"><p class="muted">Carregando…</p></main>
-
-<nav class="nav" id="nav" aria-label="Seções">
-  <a href="#ranking" data-tab="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>Ranking</a>
-  <a href="#campeonatos" data-tab="campeonatos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v4a5 5 0 0 1-10 0V4zM5 5H3v2a3 3 0 0 0 4 3M19 5h2v2a3 3 0 0 1-4 3M12 13v4M8 21h8M9 17h6"/></svg>Campeonatos</a>
-  <a href="#jogos" data-tab="jogos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M4 8c5 1 7 5 7 12M20 16c-5-1-7-5-7-12"/></svg>Avulsos</a>
-  <a href="#jogadores" data-tab="jogadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Jogadores</a>
+<div class="banner"><div id="banner" class="wrap" role="status"></div></div>
+<main id="view" tabindex="-1"></main>
+<nav class="nav" aria-label="Seções">
+  <a href="#ranking" data-tab="ranking"><svg class="i off" aria-hidden="true"><use href="icons.svg#ranking"/></svg><svg class="i on" aria-hidden="true"><use href="icons.svg#ranking-fill"/></svg>Ranking</a>
+  <a href="#campeonatos" data-tab="campeonatos"><svg class="i off" aria-hidden="true"><use href="icons.svg#trophy"/></svg><svg class="i on" aria-hidden="true"><use href="icons.svg#trophy-fill"/></svg>Campeonatos</a>
+  <a href="#jogos" data-tab="jogos"><svg class="i off" aria-hidden="true"><use href="icons.svg#tennis-ball"/></svg><svg class="i on" aria-hidden="true"><use href="icons.svg#tennis-ball-fill"/></svg>Avulsos</a>
+  <a href="#jogadores" data-tab="jogadores"><svg class="i off" aria-hidden="true"><use href="icons.svg#users-three"/></svg><svg class="i on" aria-hidden="true"><use href="icons.svg#users-three-fill"/></svg>Jogadores</a>
 </nav>
-
-<style>
-/* ranking */
-.lead{background:var(--court);color:#fff;border:0;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
-.lead .big{font:800 56px/1 "Barlow Condensed",sans-serif;color:var(--ball)}
-.lead h2{font-size:30px}
-.bars{display:grid;gap:8px;margin-top:6px}
-.bar{display:grid;grid-template-columns:minmax(80px,140px) 1fr auto;gap:10px;align-items:center;font-weight:600}
-.bar span:nth-child(2){height:22px;border-radius:6px;background:var(--soft);overflow:hidden}
-.bar span:nth-child(2) i{display:block;height:100%;background:var(--court);border-radius:6px}
-.bar:first-child span:nth-child(2) i{background:var(--ball)}
-.rk{width:100%;border-collapse:collapse}
-.rk th{font-size:13px;color:var(--mu);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--rule)}
-.rk td{padding:12px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
-.rk .n{text-align:left;white-space:normal}
-.rk td.pt{font:800 24px/1 "Barlow Condensed",sans-serif}
-.rk tr.row{cursor:pointer}
-.rk tr.first td{background:light-dark(#f4fbcf,#25300f)}
-.rk tr.det td{background:var(--soft);white-space:normal;text-align:left;font-size:14px}
-.rk .pos{font-weight:700;color:var(--mu);width:2.2em;text-align:left}
-.rk .hide-s{display:none}
-@media(min-width:620px){.rk .hide-s{display:table-cell}}
-.perl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
-.ptsrule{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-</style>
-
-<style>
-/* campeonatos e jogos */
-.tc{display:grid;gap:10px;text-decoration:none;color:inherit}
-.tc h3{font-size:24px}
-.tc .row1{display:flex;justify-content:space-between;gap:10px;align-items:start}
-.prog{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
-.prog i{display:block;height:100%;background:var(--ball)}
-.pod{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:600}
-.pod span::before{content:attr(data-p);color:var(--mu);margin-right:4px}
-.thead{display:grid;gap:8px;margin:4px 0 14px}
-.thead h1{font-size:clamp(32px,6vw,46px)}
-.back{display:inline-flex;align-items:center;gap:6px;color:var(--mu);text-decoration:none;font-weight:600;min-height:40px}
-.nextbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--ball);color:var(--ballink);border:0}
-.nextbox b{font-size:18px}
-.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
-.seg button{border:0;background:transparent;border-radius:9px;min-height:38px;padding:0 14px;font-weight:700;color:var(--mu)}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.ph{margin:18px 0 8px;font:700 19px/1.1 "Barlow Condensed",sans-serif;color:var(--mu)}
-.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
-.mc{background:var(--card);border:2px solid var(--rule);border-radius:var(--r);padding:12px 14px;text-align:left;width:100%;display:grid;gap:6px}
-.mc.next{border-color:var(--ball);box-shadow:0 0 0 3px rgba(216,240,58,.35)}
-.mc.stale{border-color:#e0a800}
-.mc .mh{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu);font-weight:600}
-.mc .mh b{font:800 18px/1 "Barlow Condensed",sans-serif;color:var(--ink)}
-.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-height:30px}
-.pl .nm{font-weight:600;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
-.pl.tbd .nm{color:var(--mu);font-weight:400;font-style:italic}
-.pl.w .nm{font-weight:800}
-.pl.w .nm::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--ball);border:2px solid #9bb021;flex:none}
-.pl.l .nm{color:var(--mu)}
-.sc{display:flex;gap:4px}
-.sc i{font-style:normal;min-width:26px;height:26px;border-radius:6px;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:15px}
-.pl.w .sc i{background:light-dark(#eaf7b5,#2c3a10)}
-.mc .ft{font-size:13px;color:var(--mu)}
-.mc .warn{font-size:13px;color:var(--warn);background:var(--warnbg);padding:6px 8px;border-radius:8px}
-.std{width:100%;border-collapse:collapse}
-.std th,.std td{padding:10px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
-.std td.n{white-space:normal}
-.std th{font-size:13px;color:var(--mu);font-weight:600}
-.std .n{text-align:left}
-.std tr:first-child td{font-weight:700}
-</style>
-
-<style>
-/* chave desenhada */
-.treew{overflow-x:auto;padding-bottom:8px}
-.tree{position:relative}
-.tree svg{position:absolute;inset:0;overflow:visible}
-.tree path{fill:none;stroke:var(--rule);stroke-width:2.5}
-.tree path.on{stroke:var(--ball);stroke-width:3.5}
-.tree path.dash{stroke-dasharray:5 5}
-.tn{position:absolute;width:210px;height:88px;background:var(--card);border:2px solid var(--rule);border-radius:12px;padding:6px 10px;text-align:left;display:grid;align-content:center;gap:2px}
-.tn.next{border-color:var(--ball)}
-.tn small{font-size:12px;color:var(--mu);font-weight:600}
-.tn .pl{min-height:24px}
-.tn .sc i{min-width:22px;height:22px;font-size:13px}
-.tl{position:absolute;font:700 16px/1 "Barlow Condensed",sans-serif;color:var(--mu)}
-.tl.big{font-size:22px;color:var(--ink)}
-</style>
-
-<style>
-/* jogadores */
-.pc{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;width:100%}
-.pc .av{width:46px;height:46px;border-radius:50%;background:var(--court);color:#fff;display:grid;place-items:center;font:800 22px/1 "Barlow Condensed",sans-serif}
-.pc.first .av{background:var(--ball);color:var(--ballink)}
-.pc h3{font-size:22px}
-.pc .pts{font:800 30px/1 "Barlow Condensed",sans-serif;text-align:right}
-.pc .pts small{display:block;font:600 12px Barlow,sans-serif;color:var(--mu)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
-.stats div{background:var(--soft);border-radius:12px;padding:10px 12px}
-.stats b{display:block;font:800 26px/1 "Barlow Condensed",sans-serif}
-.stats span{font-size:13px;color:var(--mu)}
-.h2h{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-.h2h li{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--rule)}
-</style>
-
-<style>
-/* janelas */
-.sheetbg{position:fixed;inset:0;background:rgba(5,12,28,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-@media(min-width:700px){.sheetbg{align-items:center}}
-.sheet{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
-@media(min-width:700px){.sheet{border-radius:20px}}
-.sheet h2{font-size:28px;margin-bottom:4px}
-.sheet .sub{color:var(--mu);margin:0 0 14px}
-.fld{display:grid;gap:6px;margin:12px 0}
-.fld>span{font-size:14px;font-weight:600}
-.in{width:100%;height:46px;font-size:16px;border-radius:10px;border:1px solid var(--rule);background:var(--soft);padding:0 12px}
-.sets{display:grid;gap:8px;margin:10px 0}
-.setrow{display:grid;grid-template-columns:60px 1fr 1fr;gap:8px;align-items:center}
-.setrow .lbl{font-weight:600;color:var(--mu)}
-.sethead{display:grid;grid-template-columns:60px 1fr 1fr;gap:8px;font-weight:700;font-size:15px}
-.sethead span{text-align:center;overflow-wrap:anywhere}
-.setrow input{height:52px;font-size:22px;text-align:center;border-radius:12px;border:1px solid var(--rule);background:var(--soft);font-weight:700}
-.preview{min-height:24px;font-weight:700;margin:8px 0}
-.preview.err{color:#b3261e}
-@media (prefers-color-scheme:dark){.preview.err{color:#ff9a8f}}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.actions .grow{flex:1}
-.pick{display:flex;flex-wrap:wrap;gap:8px}
-.pick button{min-height:42px;border-radius:999px;border:2px solid var(--rule);background:var(--soft);padding:0 14px;font-weight:600}
-.pick button.on{background:var(--court);border-color:var(--court);color:#fff}
-.order{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-.order li{display:grid;grid-template-columns:2em 1fr auto auto;gap:6px;align-items:center;background:var(--soft);border-radius:10px;padding:4px 6px 4px 10px}
-.order li button{width:40px;height:40px;border-radius:8px;border:1px solid var(--rule);background:var(--card)}
-.radio{display:grid;gap:8px}
-.radio label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--rule);border-radius:12px}
-.radio label:has(input:checked){border-color:var(--court)}
-.radio input{width:20px;height:20px;margin-top:2px;accent-color:var(--court)}
-.radio small{display:block;color:var(--mu)}
-.list2{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
-.list2 li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:6px 6px 6px 12px;overflow-wrap:anywhere}
-.list2 button{min-height:38px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:0 10px;font-weight:600}
-.ptsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-</style>
-
-<div id="sheet"></div>
-<div id="toast" class="toast" hidden role="status"></div>
-
+<div id="toast" class="toast" role="status"></div>
+<noscript><p class="wrap">Este app precisa de JavaScript para mostrar o ranking.</p></noscript>
 <script type="module" src="app.js"></script>
 </body>
 </html>

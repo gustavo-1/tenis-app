@@ -6,12 +6,12 @@ export const DEFAULT_POINTS = [10, 7, 5, 3, 2, 1, 0, 0];
 // Chave superior e inferior para 6 jogadores, sem grande final.
 // Final da superior define 1º e 2º, final da inferior 3º e 4º, e há disputa de 5º.
 export const DE6 = [
-  { k: 'U1', n: 1, ph: 'Superior · rodada 1', a: { seed: 2 }, b: { seed: 5 }, go: 'Vencedor vai pro J4. Perdedor cai pro J5.' },
-  { k: 'U2', n: 2, ph: 'Superior · rodada 1', a: { seed: 3 }, b: { seed: 4 }, go: 'Vencedor vai pro J3. Perdedor cai pro J6.' },
-  { k: 'U3', n: 3, ph: 'Superior · semifinal', a: { seed: 0 }, b: { w: 'U2' }, go: 'Vencedor vai pro J7. Perdedor cai pro J5.' },
-  { k: 'U4', n: 4, ph: 'Superior · semifinal', a: { seed: 1 }, b: { w: 'U1' }, go: 'Vencedor vai pro J7. Perdedor cai pro J6.' },
-  { k: 'L1', n: 5, ph: 'Inferior · rodada 1', a: { l: 'U1' }, b: { l: 'U3' }, go: 'Vencedor vai pro J8. Perdedor vai pro J9 (5º lugar).' },
-  { k: 'L2', n: 6, ph: 'Inferior · rodada 1', a: { l: 'U2' }, b: { l: 'U4' }, go: 'Vencedor vai pro J8. Perdedor vai pro J9 (5º lugar).' },
+  { k: 'U1', n: 1, ph: 'Superior · rodada 1', a: { seed: 2 }, b: { seed: 5 }, go: 'Vencedor vai para o jogo 4. Perdedor cai para o jogo 5.' },
+  { k: 'U2', n: 2, ph: 'Superior · rodada 1', a: { seed: 3 }, b: { seed: 4 }, go: 'Vencedor vai para o jogo 3. Perdedor cai para o jogo 6.' },
+  { k: 'U3', n: 3, ph: 'Superior · semifinal', a: { seed: 0 }, b: { w: 'U2' }, go: 'Vencedor vai para o jogo 7. Perdedor cai para o jogo 5.' },
+  { k: 'U4', n: 4, ph: 'Superior · semifinal', a: { seed: 1 }, b: { w: 'U1' }, go: 'Vencedor vai para o jogo 7. Perdedor cai para o jogo 6.' },
+  { k: 'L1', n: 5, ph: 'Inferior · rodada 1', a: { l: 'U1' }, b: { l: 'U3' }, go: 'Vencedor vai para o jogo 8. Perdedor vai para o jogo 9 (5º lugar).' },
+  { k: 'L2', n: 6, ph: 'Inferior · rodada 1', a: { l: 'U2' }, b: { l: 'U4' }, go: 'Vencedor vai para o jogo 8. Perdedor vai para o jogo 9 (5º lugar).' },
   { k: 'U5', n: 7, ph: 'Final da superior', a: { w: 'U3' }, b: { w: 'U4' }, go: 'Vencedor fica em 1º. Perdedor fica em 2º.' },
   { k: 'L3', n: 8, ph: 'Final da inferior', a: { w: 'L1' }, b: { w: 'L2' }, go: 'Vencedor fica em 3º. Perdedor fica em 4º.' },
   { k: 'P5', n: 9, ph: 'Disputa de 5º lugar', a: { l: 'L1' }, b: { l: 'L2' }, go: 'Vencedor fica em 5º. Perdedor fica em 6º.' },
@@ -41,7 +41,8 @@ export function judge(sets, bestOf = 1, wo = null) {
     if (r.dec != null) { r.extra = true; continue; }
     if (x == null || y == null) { r.incomplete = true; continue; }
     if (x === y) { r.tie = true; continue; }
-    r.ga += x; r.gb += y;
+    // Set 1 a 0 só registra quem venceu (placar de games desconhecido): não conta como game.
+    if (Math.max(x, y) > 1) { r.ga += x; r.gb += y; }
     if (x > y) r.sa++; else r.sb++;
     if (r.sa >= need) r.dec = 0; else if (r.sb >= need) r.dec = 1;
   }
@@ -69,17 +70,13 @@ export function rrSchedule(seeds) {
   return out;
 }
 
-// Lista de jogos de um campeonato (definições, sem resultados).
-export function defsOf(t) {
-  if (t.format === 'de6') return DE6;
-  return rrSchedule(t.seeds || []);
-}
+const defsOf = (t) => (t.format === 'de6' ? DE6 : rrSchedule(t.seeds));
 
 // Resolve quem joga cada jogo e quem venceu. matches: { [key]: matchDoc }.
 export function resolve(t, matches) {
-  const R = {}, defs = defsOf(t), seeds = t.seeds || [];
+  const R = {}, { seeds } = t;
   const src = (x) => (x.seed != null ? seeds[x.seed] ?? null : x.w ? R[x.w]?.win ?? null : R[x.l]?.lose ?? null);
-  for (const d of defs) {
+  for (const d of defsOf(t)) {
     const a = d.fixed ? d.fixed[0] : src(d.a), b = d.fixed ? d.fixed[1] : src(d.b);
     const m = matches[d.k] || null;
     const r = { def: d, k: d.k, a, b, on: a != null && b != null, m, j: null, win: null, lose: null, stale: false };
@@ -95,6 +92,12 @@ export function resolve(t, matches) {
   return R;
 }
 
+// Jogo avulso no mesmo formato dos jogos de campeonato.
+export function resolveFriendly(m) {
+  const j = judge(m.sets, m.bestOf || 3, m.wo), { a, b } = m;
+  return { m, a, b, j, win: j.dec == null ? null : j.dec ? b : a, lose: j.dec == null ? null : j.dec ? a : b };
+}
+
 const blankStat = () => ({ w: 0, l: 0, sw: 0, sl: 0, gw: 0, gl: 0 });
 function addResult(stats, r) {
   for (const p of [r.a, r.b]) if (!stats[p]) stats[p] = blankStat();
@@ -105,21 +108,19 @@ function addResult(stats, r) {
 
 // Classificação de um campeonato. Devolve { order: [pid], done, stats, next }.
 export function standings(t, R) {
-  const defs = defsOf(t), seeds = t.seeds || [], stats = {};
+  const { seeds } = t, games = Object.values(R), stats = {};
   for (const p of seeds) stats[p] = blankStat();
   let next = null, decided = 0;
-  for (const d of defs) {
-    const r = R[d.k];
+  for (const r of games) {
     if (r.win != null) { decided++; addResult(stats, r); }
     else if (!next && r.on) next = r;
   }
-  const done = decided === defs.length && defs.length > 0;
+  const done = games.length > 0 && decided === games.length;
   let order;
   if (t.format === 'de6') {
-    const p = [R.U5.win, R.U5.lose, R.L3.win, R.L3.lose, R.P5.win, R.P5.lose];
-    order = p;
+    order = [R.U5.win, R.U5.lose, R.L3.win, R.L3.lose, R.P5.win, R.P5.lose];
   } else {
-    const h2h = (x, y) => { for (const d of defs) { const r = R[d.k]; if (r.win != null && ((r.a === x && r.b === y) || (r.a === y && r.b === x))) return r.win === x ? -1 : 1; } return 0; };
+    const h2h = (x, y) => { for (const r of games) if (r.win != null && ((r.a === x && r.b === y) || (r.a === y && r.b === x))) return r.win === x ? -1 : 1; return 0; };
     order = [...seeds].sort((x, y) => {
       const X = stats[x], Y = stats[y];
       if (Y.w !== X.w) return Y.w - X.w;
@@ -130,16 +131,16 @@ export function standings(t, R) {
       return seeds.indexOf(x) - seeds.indexOf(y);
     });
   }
-  return { order, done, stats, next, decided, total: defs.length };
+  return { order, done, stats, next, decided, total: games.length };
 }
 
 // Ranking da temporada: pontos por colocação nos campeonatos encerrados.
-// tours: [{t, R, st}] já resolvidos. friendlies: [matchDoc]. season: {pts, win}.
+// tours: [{t, R, st}] e friendlies já resolvidos. season: {pts, win}.
 export function seasonRanking(players, tours, friendlies, season) {
   const pts = Array.isArray(season?.pts) ? season.pts : DEFAULT_POINTS;
   const winPts = Number(season?.win) || 0;
   const rows = {};
-  const row = (p) => rows[p] || (rows[p] = { p, pts: 0, played: 0, titles: 0, best: null, ...blankStat(), per: {}, fw: 0, fl: 0 });
+  const row = (p) => rows[p] || (rows[p] = { p, pts: 0, played: 0, titles: 0, ...blankStat(), per: {}, fw: 0, fl: 0 });
   for (const p of players) row(p.id);
   for (const { t, st } of tours) {
     if (!st.done) continue;
@@ -148,17 +149,11 @@ export function seasonRanking(players, tours, friendlies, season) {
       const r = row(p), s = st.stats[p] || blankStat();
       const got = (Number(pts[i]) || 0) + winPts * s.w;
       r.pts += got; r.played++; if (i === 0) r.titles++;
-      r.best = r.best == null ? i + 1 : Math.min(r.best, i + 1);
       r.w += s.w; r.l += s.l; r.sw += s.sw; r.sl += s.sl; r.gw += s.gw; r.gl += s.gl;
       r.per[t.id] = { place: i + 1, pts: got };
     });
   }
-  for (const m of friendlies) {
-    const j = judge(m.sets, m.bestOf || 3, m.wo);
-    if (j.dec == null) continue;
-    const w = j.dec ? m.b : m.a, l = j.dec ? m.a : m.b;
-    row(w).fw++; row(l).fl++;
-  }
+  for (const f of friendlies) if (f.win != null) { row(f.win).fw++; row(f.lose).fl++; }
   const list = Object.values(rows).filter((r) => players.some((p) => p.id === r.p) || r.played);
   list.sort((x, y) => y.pts - x.pts || y.titles - x.titles || (y.w - y.l) - (x.w - x.l) || (y.gw - y.gl) - (x.gw - x.gl));
   let pos = 0;
@@ -170,21 +165,18 @@ export function seasonRanking(players, tours, friendlies, season) {
   return list;
 }
 
-// Retrospecto entre jogadores (campeonatos + jogos avulsos).
-export function headToHead(pid, tours, friendlies) {
-  const out = {};
-  const add = (o, won) => { const x = out[o] || (out[o] = { w: 0, l: 0 }); if (won) x.w++; else x.l++; };
-  for (const { R } of tours) for (const k in R) {
-    const r = R[k];
-    if (r.win == null) continue;
-    if (r.a === pid) add(r.b, r.win === pid); else if (r.b === pid) add(r.a, r.win === pid);
-  }
-  for (const m of friendlies) {
-    const j = judge(m.sets, m.bestOf || 3, m.wo);
-    if (j.dec == null) continue;
-    const w = j.dec ? m.b : m.a;
-    if (m.a === pid) add(m.b, w === pid); else if (m.b === pid) add(m.a, w === pid);
-  }
+// Histórico de cada jogador numa passada só: { [pid]: { form: últimos 5, vs: { [adversário]: {w, l} } } }.
+export function records(tours, friendlies) {
+  const games = [], out = {};
+  for (const { t, R } of tours) for (const r of Object.values(R)) if (r.win != null) games.push([`${t.date}-0-${String(r.def.n).padStart(2, '0')}`, r]);
+  for (const f of friendlies) if (f.win != null) games.push([`${f.m.date}-1-${String(f.m.at?.seconds ?? 0).padStart(12, '0')}`, f]);
+  games.sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0));
+  const add = (p, o, won) => {
+    const me = out[p] || (out[p] = { form: [], vs: {} }), x = me.vs[o] || (me.vs[o] = { w: 0, l: 0 });
+    if (won) x.w++; else x.l++;
+    me.form.push(won); if (me.form.length > 5) me.form.shift();
+  };
+  for (const [, { win, lose }] of games) { add(win, lose, true); add(lose, win, false); }
   return out;
 }
 
